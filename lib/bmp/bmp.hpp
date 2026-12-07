@@ -49,8 +49,7 @@ public:
     bool Load(std::ifstream& in);
     bool Save(std::ofstream& out);
 private:
-    int32_t img_width_;
-    int32_t img_height_; // may be negative if original image stores top-to-bottom
+    BitMapInfoHeader bmp_info_;
     std::vector<uint8_t> img_pixels_; // always stores bottom-to-top
 };
 

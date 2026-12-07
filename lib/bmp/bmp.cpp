@@ -34,7 +34,13 @@ namespace bmp {
         }
 
         BitMapFileHeader bit_map_file_header;
-        in.read(reinterpret_cast<char*>(&bit_map_file_header), sizeof(BitMapFileHeader));
+        in.read(reinterpret_cast<char*>(&bit_map_file_header.bfType), sizeof(uint16_t));
+        in.read(reinterpret_cast<char*>(&bit_map_file_header.bfSize), sizeof(uint32_t));
+        in.read(reinterpret_cast<char*>(&bit_map_file_header.bfReserved1), sizeof(uint16_t));
+        in.read(reinterpret_cast<char*>(&bit_map_file_header.bfReserved2), sizeof(uint16_t));
+        in.read(reinterpret_cast<char*>(&bit_map_file_header.bfOffsetBits), sizeof(uint32_t));
+
+
         if (bit_map_file_header.bfType != kBM) {
             std::cerr << "Wrong file type!\n";
             return false;
@@ -44,34 +50,30 @@ namespace bmp {
             return false;
         }
 
-        BitMapInfoHeader bit_map_info_header;
-        in.read(reinterpret_cast<char*>(&bit_map_info_header), sizeof(BitMapInfoHeader));
-        if (bit_map_info_header.biSize != kInfoHeaderSize) {
+        in.read(reinterpret_cast<char*>(&bmp_info_), sizeof(BitMapInfoHeader));
+        if (bmp_info_.biSize != kInfoHeaderSize) {
             std::cerr << "File damaged: wrong header size!\n";
             return false;
         }
-        if (bit_map_info_header.biPlanes != kColorPlanesNum) {
+        if (bmp_info_.biPlanes != kColorPlanesNum) {
             std::cerr << "File damaged: wrong color planes num!\n";
             return false;
         }
-        if (bit_map_info_header.biBitCount != kColorDepth) {
+        if (bmp_info_.biBitCount != kColorDepth) {
             std::cerr << "File damaged: wrong color depth!\n";
             return false;
         }
-        if (bit_map_info_header.biWidth < 0) {
+        if (bmp_info_.biWidth < 0) {
             std::cerr << "File damaged: wrong width!\n";
             return false;
         }
 
-        img_width_ = bit_map_info_header.biWidth;
-        img_height_ = bit_map_info_header.biHeight;
+        if (bmp_info_.biHeight < 0) {
+            std::vector<uint8_t> tmp(bmp_info_.biSizeImage);
+            img_pixels_ = std::vector<uint8_t>(bmp_info_.biSizeImage);
 
-        if (img_height_ < 0) {
-            std::vector<uint8_t> tmp(bit_map_info_header.biSizeImage);
-            img_pixels_ = std::vector<uint8_t>(bit_map_info_header.biSizeImage);
-
-            in.read(reinterpret_cast<char*>(tmp.data()), bit_map_info_header.biSizeImage);    
-            uint32_t row_size = GetRowSize(kColorDepth, img_width_);
+            in.read(reinterpret_cast<char*>(tmp.data()), bmp_info_.biSizeImage);    
+            uint32_t row_size = GetRowSize(kColorDepth, bmp_info_.biWidth);
             pixel_it tmp_cur = tmp.begin();
             pixel_it img_cur = img_pixels_.end() - 1 - row_size;
             while (tmp_cur != tmp.end()) {
@@ -81,8 +83,8 @@ namespace bmp {
             }
 
         } else {
-            img_pixels_ = std::vector<uint8_t>(bit_map_info_header.biSizeImage);
-            in.read(reinterpret_cast<char*>(img_pixels_.data()), bit_map_info_header.biSizeImage);
+            img_pixels_ = std::vector<uint8_t>(bmp_info_.biSizeImage);
+            in.read(reinterpret_cast<char*>(img_pixels_.data()), bmp_info_.biSizeImage);
         }
         return true;
     }
@@ -95,19 +97,18 @@ namespace bmp {
             .bfSize = kInfoHeaderSize + kHeaderSize + img_pixels_.size(),
             .bfOffsetBits = kInfoHeaderSize + kHeaderSize,
         };
-        BitMapInfoHeader bit_map_info_header = {
-            .biWidth = img_width_,
-            .biHeight = img_height_,
-            .biSizeImage = img_pixels_.size(),
-        };
         
-        out.write(reinterpret_cast<char*>(&bit_map_file_header), sizeof(BitMapFileHeader));
-        out.write(reinterpret_cast<char*>(&bit_map_info_header), sizeof(BitMapInfoHeader));
+        out.write(reinterpret_cast<char*>(&bit_map_file_header.bfType), sizeof(uint16_t));
+        out.write(reinterpret_cast<char*>(&bit_map_file_header.bfSize), sizeof(uint32_t));
+        out.write(reinterpret_cast<char*>(&bit_map_file_header.bfReserved1), sizeof(uint16_t));
+        out.write(reinterpret_cast<char*>(&bit_map_file_header.bfReserved2), sizeof(uint16_t));
+        out.write(reinterpret_cast<char*>(&bit_map_file_header.bfOffsetBits), sizeof(uint32_t));
+        out.write(reinterpret_cast<char*>(&bmp_info_), sizeof(BitMapInfoHeader));
 
-        if (img_height_ < 0) {
+        if (bmp_info_.biHeight < 0) {
             std::vector<uint8_t> tmp(img_pixels_.size());
 
-            uint32_t row_size = GetRowSize(kColorDepth, img_width_);
+            uint32_t row_size = GetRowSize(kColorDepth, bmp_info_.biWidth);
             pixel_it tmp_cur = tmp.begin();
             pixel_it img_cur = img_pixels_.end() - 1 - row_size;
             while (tmp_cur != tmp.end()) {

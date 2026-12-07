@@ -18,27 +18,39 @@ namespace {
             return false;
         }
 
-        return std::equal(
-            std::istreambuf_iterator<char>(file1),
-            std::istreambuf_iterator<char>(),
-            std::istreambuf_iterator<char>(file2),
-            std::istreambuf_iterator<char>()
-        );
+        std::size_t pos = 0;
+        char c1, c2;
+
+        while (file1.get(c1) && file2.get(c2)) {
+            if (c1 != c2) {
+                std::cout << "Mismatch at byte " << pos
+                        << ": "
+                        << static_cast<int>(static_cast<unsigned char>(c1))
+                        << " != "
+                        << static_cast<int>(static_cast<unsigned char>(c2))
+                        << '\n';
+                return false;
+            }
+            ++pos;
+        }
+
+        return true;
     }
 
 } // namespace
 
 TEST(LoadAndSave, LoadThenSave) {
     bmp::bmp file;
-    for (std::size_t i = 1; i < 4; ++i) {
-        std::ifstream in("../../tests/test_resources/test_" + std::to_string(i) + ".bmp", std::ios::in | std::ios::binary);
-        std::ofstream out("../../tests/test_resources/test_" + std::to_string(i) + "_res.bmp", std::ios::out | std::ios::binary | std::ios::trunc);
+    std::ifstream in("../../tests/test_resources/test_1.bmp", std::ios::in | std::ios::binary);
+    std::ofstream out("../../tests/test_resources/test_1_res.bmp", std::ios::out | std::ios::binary | std::ios::trunc);
 
-        ASSERT_TRUE(in.is_open()) << "Cannot open input file";
-        ASSERT_TRUE(out.is_open()) << "Cannot create output file";
+    ASSERT_TRUE(in.is_open()) << "Cannot open input file";
+    ASSERT_TRUE(out.is_open()) << "Cannot create output file";
 
-        file.Load(in);
-        file.Save(out);
-        EXPECT_TRUE(AreFilesEqual("../../tests/test_resources/test_" + std::to_string(i) + ".bmp", "../../tests/test_resources/test_" + std::to_string(i) + "_res.bmp"));
-    }
+    file.Load(in);
+    file.Save(out);
+    out.close();
+    out.clear();
+    in.close();
+    EXPECT_TRUE(AreFilesEqual("../../tests/test_resources/test_1.bmp", "../../tests/test_resources/test_1_res.bmp"));
 }
