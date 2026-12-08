@@ -48,6 +48,16 @@ class bmp {
 public:
     bool Load(std::ifstream& in);
     bool Save(std::ofstream& out);
+
+    int32_t GetImageHeight() const {
+        return bmp_info_.biHeight;
+    }
+    int32_t GetImageWidth() const {
+        return bmp_info_.biWidth;
+    }
+    std::vector<uint8_t>& GetPixels() {
+        return img_pixels_;
+    } // all changes in retured vector also applies to class!!!
 private:
     BitMapInfoHeader bmp_info_;
     std::vector<uint8_t> img_pixels_; // always stores bottom-to-top
