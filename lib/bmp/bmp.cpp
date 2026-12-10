@@ -27,7 +27,7 @@ namespace bmp {
 
     bool bmp::Load(std::ifstream& in) {
         if (!in.is_open()) {
-            std::cerr << "File didn`t open";
+            std::cerr << "File didn`t open\n";
             return false;
         }
         if (in.peek() == std::ifstream::traits_type::eof()) {
@@ -126,9 +126,9 @@ namespace bmp {
         return true;
     }
 
-    bmp::bmp(std::size_t width, std::size_t height) : bmp_info_{.biWidth = width ,
-                                                                .biHeight = height , 
-                                                                .biSizeImage = height * GetRowSize(kColorDepth, width)}
+    bmp::bmp(std::size_t width, std::size_t height) : bmp_info_{.biWidth = static_cast<int32_t>(width) ,
+                                                                .biHeight = static_cast<int32_t>(height) , 
+                                                                .biSizeImage = static_cast<uint32_t>(height * GetRowSize(kColorDepth, width))}
                                                     , img_pixels_(bmp_info_.biSizeImage) {
 
     }

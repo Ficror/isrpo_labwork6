@@ -5,15 +5,22 @@
 #include <fstream>
 #include <vector>
 
-void LoadBmp(std::string& path, bmp::bmp& img) {
+bool LoadBmp(std::string& path, bmp::bmp& img) {
     std::ifstream in;
-    in.open(path);
-    while (img.Load(in) != true) {
+    while (true) {
+        in.open(path, std::ios::binary);
+        if (img.Load(in)) {
+            std::cout << "Image loaded\n";
+            in.close();
+            return true;
+        }
+        in.close();
+        in.clear();
         std::cout << "Input path to .bmp image to load\n";
-        std::cin >> path;
+        if (!(std::cin >> path)) {
+            return false;
+        }
     }
-    std::cout << "Image loaded\n";
-    in.close();
 }
 
 void parser() {
@@ -21,26 +28,42 @@ void parser() {
     std::ifstream mark;
     bmp::bmp img;
     bmp::bmp bmp_mark;
-    std::vector<uint8_t> result;
     std::string file_from, file_to, path_to_mark;
     
     std::cout << "Input path to .bmp image to load\n";
-    std::cin >> file_from;
+    if (!(std::cin >> file_from)) { 
+        return;
+    }
+
     std::cout << "Input path to .bmp image to save\n";
-    std::cin >> file_to;
+    if (!(std::cin >> file_to)) {
+        return;
+    }
+
     std::cout << "Input path to .bmp mark\n";
-    std::cin >> path_to_mark;
+    if (!(std::cin >> path_to_mark)) {
+        return;
+    }
 
-    LoadBmp(file_from, img);
-    LoadBmp(path_to_mark, bmp_mark);
+    if (!LoadBmp(file_from, img) || !LoadBmp(path_to_mark, bmp_mark)) {
+        return;
+    }
 
-    ApplyWaterMark(img, bmp_mark, result);
+    bmp::bmp result(img.GetImageWidth(), img.GetImageHeight());
+    if (!ApplyWaterMark(img, bmp_mark, result)) return;
 
-    out.open(file_to);
-    while (img.Save(out) != true) {
+    while (true) {
+        out.open(file_to, std::ios::binary);
+        if (result.Save(out) && out) {
+            out.close();
+            if (out) break;
+        }
+        out.close();
+        out.clear();
         std::cout << "Input path to .bmp image to save\n";
-        std::cin >> file_to;
+        if (!(std::cin >> file_to)) {
+            return;
+        }
     }
     std::cout << "Image saved\n";
-    out.close();
 }
