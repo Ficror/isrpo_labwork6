@@ -70,6 +70,8 @@ public:
     std::vector<uint8_t>& GetPixels() {
         return img_pixels_;
     } // all changes in retured vector also applies to class!!!
+
+    bool Apply(std::vector<uint8_t>);
 private:
     BitMapInfoHeader bmp_info_;
     std::vector<uint8_t> img_pixels_; // always stores bottom-to-top
