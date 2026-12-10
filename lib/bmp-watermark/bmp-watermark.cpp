@@ -37,7 +37,7 @@ bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, bmp::bmp& result, double
 
     std::vector<uint8_t>& original_pixels = original.GetPixels();
     std::vector<uint8_t>& mark_pixels = mark.GetPixels();
-
+    result = original;
     std::vector<uint8_t> result_pixels = result.GetPixels();
 
     for(int y = 0; y < mark_height; y++){
