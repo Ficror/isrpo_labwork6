@@ -139,6 +139,7 @@ namespace bmp {
         }
         bmp_info_ = other.bmp_info_;
         img_pixels_ = other.img_pixels_;
+        return *this;
     }
 
     bool bmp::Apply(std::vector<uint8_t> other_pixels) {
