@@ -3,4 +3,4 @@
 #include <vector>
 #include "bmp/bmp.hpp"
 
-bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, std::vector<uint8_t>& result, double k = 0.3);
+bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, bmp::bmp& result, double k = 0.3);

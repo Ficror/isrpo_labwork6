@@ -11,115 +11,133 @@ int RowSize(int width) {
     return ((width * 3 + 3) / 4) * 4;
 }
 
-void Write16(std::ofstream& out, uint16_t value) {
-    out.put(static_cast<char>(value & 255));
-    out.put(static_cast<char>((value >> 8) & 255));
-}
+void FillImage(bmp::bmp& image, uint8_t blue, uint8_t green, uint8_t red) {
+    uint32_t width = image.GetImageWidth();
+    uint32_t height = image.GetImageHeight();
+    uint32_t row_size = RowSize(width);
 
-void Write32(std::ofstream& out, uint32_t value) {
-    for (int i = 0; i < 4; ++i) {
-        out.put(static_cast<char>((value >> (8 * i)) & 255));
-    }
-}
+    std::vector<uint8_t> pixels(image.GetPixels().size(), 0);
 
-bool WriteTestBmp(const char* filename, int width, int height,
-                  uint8_t blue, uint8_t green, uint8_t red) {
-    std::ofstream out(filename, std::ios::binary);
-    if (!out.is_open() || width <= 0 || height <= 0) {
-        return false;
-    }
+    for (uint32_t y = 0; y < height; ++y) {
+        for (uint32_t x = 0; x < width; ++x) {
+            uint32_t index = y * row_size + x * 3;
 
-    const int row_size = RowSize(width);
-    const uint32_t image_size = row_size * height;
-
-    Write16(out, 0x4D42);
-    Write32(out, 54 + image_size);
-    Write16(out, 0);
-    Write16(out, 0);
-    Write32(out, 54);
-    Write32(out, 40);
-    Write32(out, static_cast<uint32_t>(width));
-    Write32(out, static_cast<uint32_t>(height));
-    Write16(out, 1);
-    Write16(out, 24);
-    Write32(out, 0);
-    Write32(out, image_size);
-    Write32(out, 0);
-    Write32(out, 0);
-    Write32(out, 0);
-    Write32(out, 0);
-
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            out.put(static_cast<char>(blue));
-            out.put(static_cast<char>(green));
-            out.put(static_cast<char>(red));
-        }
-        for (int padding = width * 3; padding < row_size; ++padding) {
-            out.put(0);
+            pixels[index] = blue;
+            pixels[index + 1] = green;
+            pixels[index + 2] = red;
         }
     }
-    return out.good();
+
+    assert(image.Apply(pixels));
 }
 
-bool LoadBmp(const char* filename, bmp::bmp& image) {
-    std::ifstream in(filename, std::ios::binary);
-    return image.Load(in);
-}
+void CheckPixel(bmp::bmp& image,
+                uint32_t x,
+                uint32_t y,
+                uint8_t blue,
+                uint8_t green,
+                uint8_t red) {
+    uint32_t width = image.GetImageWidth();
+    uint32_t height = image.GetImageHeight();
+    uint32_t row_size = RowSize(width);
 
-void CheckPixel(const std::vector<uint8_t>& pixels, int width,
-                int x, int y, uint8_t blue, uint8_t green, uint8_t red) {
-    const int index = (RowSize(width) * y) + x * 3;
+    uint32_t index = (height - 1 - y) * row_size + x * 3;
+
+    const std::vector<uint8_t>& pixels = image.GetPixels();
+
     assert(pixels[index] == blue);
     assert(pixels[index + 1] == green);
     assert(pixels[index + 2] == red);
 }
 
 void TestWatermark() {
-    assert(WriteTestBmp("test_original.bmp", 5, 5, 0, 0, 200));
-    assert(WriteTestBmp("test_mark.bmp", 2, 2, 200, 0, 0));
+    bmp::bmp original(5, 5);
+    bmp::bmp mark(2, 2);
+    bmp::bmp result(5, 5);
 
-    bmp::bmp original;
-    bmp::bmp mark;
-    assert(LoadBmp("test_original.bmp", original));
-    assert(LoadBmp("test_mark.bmp", mark));
+    FillImage(original, 0, 0, 200);
+    FillImage(mark, 200, 0, 0);
 
-    const std::vector<uint8_t> original_copy = original.GetPixels();
-    std::vector<uint8_t> result;
+    bool success = ApplyWaterMark(original, mark, result, 0.5);
 
-    assert(ApplyWaterMark(original, mark, result, 0.5));
-    assert(result.size() == original_copy.size());
-    assert(original.GetPixels() == original_copy);
+    assert(success);
 
-    for (int y = 0; y < 5; ++y) {
-        for (int x = 0; x < 5; ++x) {
-            if (x >= 3 && y < 2) {
-                CheckPixel(result, 5, x, y, 100, 0, 100);
-            } else {
-                CheckPixel(result, 5, x, y, 0, 0, 200);
-            }
-        }
-    }
+    assert(result.GetImageWidth() == 5);
+    assert(result.GetImageHeight() == 5);
 
-    assert(ApplyWaterMark(original, mark, result, 0.0));
-    assert(result == original_copy);
+    CheckPixel(result, 0, 0, 0, 0, 200);
+    CheckPixel(result, 2, 2, 0, 0, 200);
+    CheckPixel(result, 4, 2, 0, 0, 200);
+    CheckPixel(result, 2, 4, 0, 0, 200);
 
-    assert(ApplyWaterMark(original, mark, result, 1.0));
-    CheckPixel(result, 5, 4, 0, 200, 0, 0);
-    CheckPixel(result, 5, 0, 0, 0, 0, 200);
+    CheckPixel(result, 3, 3, 100, 0, 100);
+    CheckPixel(result, 4, 3, 100, 0, 100);
+    CheckPixel(result, 3, 4, 100, 0, 100);
+    CheckPixel(result, 4, 4, 100, 0, 100);
 
-    assert(!ApplyWaterMark(original, mark, result, -0.1));
-    assert(!ApplyWaterMark(original, mark, result, 1.1));
-
-    assert(WriteTestBmp("test_big_mark.bmp", 6, 6, 0, 0, 0));
-    bmp::bmp big_mark;
-    assert(LoadBmp("test_big_mark.bmp", big_mark));
-    assert(!ApplyWaterMark(original, big_mark, result, 0.5));
+    CheckPixel(original, 4, 4, 0, 0, 200);
 }
 
+// Тест 2: коэффициент равен нулю.
+void TestZeroCoefficient() {
+    bmp::bmp original(5, 5);
+    bmp::bmp mark(2, 2);
+    bmp::bmp result(5, 5);
+
+    FillImage(original, 0, 0, 200);
+    FillImage(mark, 200, 0, 0);
+
+    bool success = ApplyWaterMark(original, mark, result, 0.0);
+
+    assert(success);
+
+    CheckPixel(result, 4, 4, 0, 0, 200);
+}
+
+// Тест 3: коэффициент равен единице.
+void TestFullCoefficient() {
+    bmp::bmp original(5, 5);
+    bmp::bmp mark(2, 2);
+    bmp::bmp result(5, 5);
+
+    FillImage(original, 0, 0, 200);
+    FillImage(mark, 200, 0, 0);
+
+    bool success = ApplyWaterMark(original, mark, result, 1.0);
+
+    assert(success);
+
+    CheckPixel(result, 4, 4, 200, 0, 0);
+}
+
+// Тест 4: водяной знак больше оригинала.
+void TestOversizedWatermark() {
+    bmp::bmp original(5, 5);
+    bmp::bmp mark(6, 6);
+    bmp::bmp result(5, 5);
+
+    bool success = ApplyWaterMark(original, mark, result, 0.5);
+
+    assert(!success);
+}
+
+// Тест 5: неправильный коэффициент.
+void TestInvalidCoefficient() {
+    bmp::bmp original(5, 5);
+    bmp::bmp mark(2, 2);
+    bmp::bmp result(5, 5);
+    assert(!ApplyWaterMark(original, mark, result, -0.5));
+    assert(!ApplyWaterMark(original, mark, result, 1.5));
+}
 
 int main() {
     TestWatermark();
+    TestZeroCoefficient();
+    TestFullCoefficient();
+    TestOversizedWatermark();
+    TestInvalidCoefficient();
+
     std::cout << "All watermark tests passed!\n";
+
     return 0;
 }

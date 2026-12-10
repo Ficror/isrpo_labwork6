@@ -12,7 +12,7 @@ int32_t GetRowSize(int32_t width){
     return ((width * 3 + 3) / 4) * 4;
 }
 
-bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, std::vector<uint8_t>& result, double k) {
+bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, bmp::bmp& result, double k) {
     if (k < 0 || k > 1) {
         std::cerr << "coefficient must be between 0 and 1" << "\n";
         return false;
@@ -37,8 +37,8 @@ bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, std::vector<uint8_t>& re
 
     std::vector<uint8_t>& original_pixels = original.GetPixels();
     std::vector<uint8_t>& mark_pixels = mark.GetPixels();
-
-    result = original_pixels;
+    result = original;
+    std::vector<uint8_t> result_pixels = original_pixels;
 
     for(int y = 0; y < mark_height; y++){
         for(int x = 0; x < mark_width; x++){
@@ -51,12 +51,15 @@ bool ApplyWaterMark(bmp::bmp& original, bmp::bmp& mark, std::vector<uint8_t>& re
             int32_t original_index = original_x * 3 + original_y * original_row_size;
             
             for (int byte_from_pixel = 0; byte_from_pixel < 3; byte_from_pixel++){
-                result[original_index + byte_from_pixel] = BlendColor(
+                result_pixels[original_index + byte_from_pixel] = BlendColor(
                 original_pixels[original_index + byte_from_pixel],
                 mark_pixels[mark_index + byte_from_pixel], k);
             }
         }
     }
     
+    if (!result.Apply(result_pixels)) {
+        return false;
+    }
     return true;
 }
