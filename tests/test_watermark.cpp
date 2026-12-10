@@ -3,8 +3,9 @@
 #include <fstream>
 #include <iostream>
 #include <vector>
+#include "bmp/bmp.hpp"
+#include "bmp-watermark/bmp-watermark.h"
 
-#include "bmp-watermark.h"
 
 int RowSize(int width) {
     return ((width * 3 + 3) / 4) * 4;

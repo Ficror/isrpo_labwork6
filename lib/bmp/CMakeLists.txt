@@ -1,1 +1,1 @@
-add_library(bmp bmp.cpp)
+add_library(bmp bmp.cpp bmp.hpp)
