@@ -32,12 +32,12 @@ struct RGBQuad {
 
 struct BitMapInfoHeader {
     uint32_t biSize = kInfoHeaderSize;
-    int32_t biWidth; //required to be positive
-    int32_t biHeight;
+    int32_t biWidth = 0; //required to be positive
+    int32_t biHeight = 0;
     uint16_t biPlanes = kColorPlanesNum;
     uint16_t biBitCount = kColorDepth;
     int32_t biCompression = 0;
-    uint32_t biSizeImage;
+    uint32_t biSizeImage = 0;
     int32_t biXPeldPerMeter = 0;
     int32_t biYPeldPerMeter = 0;
     uint32_t biCrlUsed = 0;
@@ -46,6 +46,18 @@ struct BitMapInfoHeader {
 
 class bmp {
 public:
+    bmp() = default;
+    bmp(std::size_t width, std::size_t height);
+    /* 
+    // This constructor allow you to create a new image
+    // with given width & height.
+    // Be careful, because pixels array creates also.
+    // It is not empty and you dont need to push bach in in 
+    */
+
+    bmp& operator=(const bmp& other);
+
+
     bool Load(std::ifstream& in);
     bool Save(std::ofstream& out);
 
