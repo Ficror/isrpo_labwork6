@@ -139,5 +139,14 @@ namespace bmp {
         img_pixels_ = other.img_pixels_;
     }
 
+    bool bmp::Apply(std::vector<uint8_t> other_pixels) {
+        if (other_pixels.size() != bmp_info_.biSizeImage) {
+            std::cerr << "Invalid image size!\n";
+            return false;
+        }
+        img_pixels_ = other_pixels;
+        return true;
+    }
+
 
 } // namespace bmp
