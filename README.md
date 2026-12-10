@@ -1,3 +1,4 @@
+[![C++ build and tests](https://github.com/Ficror/isrpo_labwork6/actions/workflows/main.yml/badge.svg)](https://github.com/Ficror/isrpo_labwork6/actions/workflows/main.yml)
 # Наложение водяного знака на BMP
 
 ## Содержание
