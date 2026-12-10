@@ -27,9 +27,11 @@ namespace bmp {
 
     bool bmp::Load(std::ifstream& in) {
         if (!in.is_open()) {
+            std::cerr << "File didn`t open";
             return false;
         }
         if (in.peek() == std::ifstream::traits_type::eof()) {
+            std::cerr << "Input file is empty\n";
             return false;
         }
 
@@ -94,7 +96,7 @@ namespace bmp {
             return false;
         }
         BitMapFileHeader bit_map_file_header = {
-            .bfSize = kInfoHeaderSize + kHeaderSize + img_pixels_.size(),
+            .bfSize = static_cast<uint32_t>(kInfoHeaderSize + kHeaderSize + img_pixels_.size()),
             .bfOffsetBits = kInfoHeaderSize + kHeaderSize,
         };
         
