@@ -125,4 +125,30 @@ namespace bmp {
         }
         return true;
     }
-}
+
+    bmp::bmp(std::size_t width, std::size_t height) : bmp_info_{.biWidth = width ,
+                                                                .biHeight = height , 
+                                                                .biSizeImage = height * GetRowSize(kColorDepth, width)}
+                                                    , img_pixels_(bmp_info_.biSizeImage) {
+
+    }
+
+    bmp& bmp::operator=(const bmp& other) {
+        if (this == &other) {
+            return *this;
+        }
+        bmp_info_ = other.bmp_info_;
+        img_pixels_ = other.img_pixels_;
+    }
+
+    bool bmp::Apply(std::vector<uint8_t> other_pixels) {
+        if (other_pixels.size() != bmp_info_.biSizeImage) {
+            std::cerr << "Invalid image size!\n";
+            return false;
+        }
+        img_pixels_ = other_pixels;
+        return true;
+    }
+
+
+} // namespace bmp
